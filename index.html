@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工资条核对系统 (后台布局优化版)</title>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #e2e8f0;
+            --text-gray: #64748b;
+            --bg-hover: #f1f5f9;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+        body { background: #f1f5f9; color: var(--dark); font-size: 14px; line-height: 1.5; }
+
+        .btn { padding: 6px 14px; border: none; border-radius: 4px; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px; font-size: 0.85rem; white-space: nowrap; user-select: none;}
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-ghost { background: transparent; color: var(--text-gray); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--light); color: var(--primary); border-color: var(--primary); }
+        .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+        
+        .hidden { display: none !important; }
+        .card { background: white; border-radius: 8px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 15px; border: 1px solid var(--border); }
+        
+        .stat-link { background: none !important; border: none !important; padding: 4px 8px !important; margin-right: 5px; cursor: pointer; text-align: left; font-size: 0.85rem; font-weight: 500; display: inline-block; transition: all 0.2s; border-radius: 4px;}
+        .stat-link:hover { opacity: 0.8; transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .text-primary { color: var(--primary); }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .text-gray { color: var(--text-gray); }
+        .text-dark { color: var(--dark); }
+        .font-bold { font-weight: 700; }
+
+        .container { max-width: 1600px; margin: 0 auto; padding: 20px; }
+        header { background: white; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        
+        .auth-container { max-width: 420px; margin: 60px auto; padding: 30px; background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .auth-title { text-align: center; margin-bottom: 25px; color: var(--primary); font-size: 1.5rem; font-weight: bold; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.9rem; color: var(--text-gray); }
+        .form-input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; background: white; font-size: 0.9rem;}
+        .form-input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        .code-input-group { display: flex; gap: 10px; }
+        
+        .admin-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+        .sidebar { background: white; padding: 20px; border-radius: 8px; height: fit-content; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+        .sidebar h3 { margin: 20px 0 10px 0; font-size: 0.85rem; color: var(--text-gray); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--bg-hover); padding-bottom: 5px; }
+        
+        .nav-item { padding: 10px 12px; color: var(--dark); cursor: pointer; border-radius: 6px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; transition: background 0.2s;}
+        .nav-item:hover { background: var(--bg-hover); color: var(--primary); }
+        .nav-item.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+
+        .batch-list { list-style: none; margin-top: 10px; }
+        .batch-item { padding: 10px; border-radius: 6px; cursor: pointer; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; border: 1px solid transparent; transition: all 0.2s; }
+        .batch-item:hover { background: var(--bg-hover); border-color: #cbd5e1; }
+        .batch-item.active { background: #eff6ff; color: var(--primary); border-color: #bfdbfe; font-weight: 600; }
+        .batch-status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .bg-gray { background: #cbd5e1; }
+        .bg-green { background: var(--success); }
+
+        .config-section { background: var(--light); padding: 15px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 15px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .config-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--dark); }
+        
+        .note-section { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 15px; }
+        .note-label { font-size: 0.85rem; color: var(--text-gray); font-weight: 500; white-space: nowrap; padding-top: 10px; }
+        .note-area { flex: 1; height: 80px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; resize: vertical; font-size: 0.9rem; min-width: 200px;}
+
+        .table-container { overflow-x: auto; position: relative; border: 1px solid var(--border); border-radius: 6px; max-height: 600px; box-shadow: inset 0 0 4px rgba(0,0,0,0.02); }
+        .data-table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .data-table th { background: #f8fafc; text-align: left; padding: 12px 10px; border-bottom: 2px solid #e2e8f0; border-right: 1px solid #e2e8f0; color: var(--text-gray); white-space: nowrap; font-weight: 600; position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 0 #e2e8f0; }
+        .data-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; border-right: 1px solid #f1f5f9; white-space: nowrap; color: var(--dark); transition: background 0.1s; }
+        .data-table tr:hover td { background: #fdfdfd; }
+
+        .edit-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .edit-key { width: 120px; font-weight: 500; font-size: 0.85rem; color: #64748b; text-align: right;}
+        
+        .salary-card { background: white; border-radius: 8px; margin-bottom: 30px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; }
+        .salary-head { padding: 15px 25px; background: linear-gradient(to right, #f8fafc, #fff); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .salary-note { padding: 12px 25px; background: #fffbeb; color: #92400e; font-size: 0.9rem; border-bottom: 1px solid #fcd34d; display: flex; align-items: center; gap: 8px; }
+        .salary-actions { padding: 15px 25px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; gap: 15px; align-items: center; flex-wrap: wrap;}
+        .locked-msg { color: var(--danger); font-size: 0.9rem; margin-left: auto; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+        .modal { background: white; width: 90%; max-width: 550px; max-height: 85vh; overflow-y: auto; border-radius: 12px; padding: 0; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .modal-header { padding: 20px 25px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px 12px 0 0; }
+        .modal-body { padding: 25px; max-height: 60vh; overflow-y: auto; line-height: 1.8; word-break: break-all; font-size: 0.95rem; }
+        .detail-item { padding: 10px 0; border-bottom: 1px dashed #e2e8f0; display: flex; flex-direction: column; }
+        .detail-item:last-child { border-bottom: none; }
+        .error-feedback { color: var(--danger); font-size: 0.9rem; margin-top: 4px; display: block; background: #fef2f2; padding: 4px 8px; border-radius: 4px; }
+
+        .check-list-group { margin-bottom: 20px; }
+        .check-list-group h4 { margin-bottom: 10px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; color: var(--dark); }
+        .check-item { padding: 12px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
+        .check-item:last-child { border-bottom: none; }
+        
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; pointer-events: none;}
+        .toast { background: white; padding: 12px 20px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--primary); animation: slideIn 0.3s ease-out; min-width: 280px; pointer-events: auto;}
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        #loading-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.8); z-index:3000; display:flex; flex-direction:column; justify-content:center; align-items:center; backdrop-filter: blur(1px); }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .batch-check { cursor: pointer; margin-right: 8px; width: 14px; height: 14px; accent-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+<div id="loading-overlay" class="hidden">
+    <div class="spinner"></div>
+    <div style="font-weight: 500; color: var(--dark);">正在处理数据，请稍候...</div>
+</div>
+
+<!-- 登录/注册 -->
+<div id="view-auth" class="hidden">
+    <div class="auth-container">
+        <div id="auth-title" class="auth-title">工资条核对系统</div>
+        <form id="form-login" onsubmit="app.handleAuth(event)">
+            <div class="form-group"><label>工号</label><input id="inp-id" class="form-input" placeholder="请输入工号" required></div>
+            <div class="form-group"><label>密码</label><input type="password" id="inp-pwd" class="form-input" placeholder="请输入密码" required></div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content:center; height: 44px; font-size:1rem;">登 录</button>
+            <div style="margin-top: 20px; display: flex; justify-content: center; font-size: 0.9rem; gap: 25px;">
+                <span class="text-primary" style="cursor:pointer;" onclick="app.showRegister()">教师注册</span>
+                <span class="text-primary" style="cursor:pointer;" onclick="app.showForgot()">找回密码</span>
+            </div>
+        </form>
+        <form id="form-register" class="hidden" onsubmit="app.handleAuth(event)">
+            <div class="form-group"><label>姓名</label><input id="inp-name" class="form-input" placeholder="请输入姓名" required></div>
+            <div class="form-group"><label>工号</label><input id="inp-reg-id" class="form-input" placeholder="请输入工号" required></div>
+            <div class="form-group"><label>密码</label><input type="password" id="inp-reg-pwd" class="form-input" placeholder="请输入密码" required></div>
+            <div style="background:#fffbeb; color:#92400e; padding:10px; border-radius:6px; font-size:0.85rem; margin-bottom:15px;">
+                <i class="fas fa-info-circle"></i> 注册时姓名和工号需与白名单中信息一致
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content:center;">注 册</button>
+            <div style="margin-top: 15px; text-align: center;"><span class="text-primary" style="cursor:pointer;" onclick="app.showLogin()">返回登录</span></div>
+        </form>
+    </div>
+</div>
+
+<!-- 找回密码视图 -->
+<div id="view-forgot" class="hidden">
+    <div class="auth-container">
+        <h2 style="text-align: center; margin-bottom: 20px; color: var(--primary);">找回密码</h2>
+        <div style="background:#eff6ff; padding:20px; border-radius:8px; text-align:center; color:var(--dark); line-height:1.8;">
+            <i class="fas fa-info-circle" style="font-size:2rem; color:var(--primary); margin-bottom:10px;"></i>
+            <p style="margin-bottom:10px;">如需重置密码，请联系管理员</p>
+            <p style="font-size:0.9rem; color:var(--text-gray);">管理员工号：admin</p>
+        </div>
+        <div style="margin-top: 20px; text-align: center;">
+            <span onclick="app.showLogin()" style="color: var(--primary); cursor: pointer;">返回登录</span>
+        </div>
+    </div>
+</div>
+
+<!-- 主系统 -->
+<div id="view-system" class="hidden">
+    <header>
+        <div style="font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 10px;">
+            <i class="fas fa-file-invoice-dollar" style="color: var(--warning);"></i> 工资条核对系统
+            <span id="header-role" style="font-size: 0.75rem; background: #eff6ff; color: var(--primary); padding: 2px 8px; border-radius: 4px; border: 1px solid #bfdbfe;"></span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span id="header-user" style="font-size: 0.9rem; font-weight: 500; color: var(--text-gray);"></span>
+            <button class="btn btn-ghost" onclick="app.logout()" title="退出"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 管理员视图 -->
+        <div id="view-admin" class="admin-layout hidden">
+            <aside class="sidebar">
+                <div class="nav-item active" onclick="app.switchTab('batch')"><i class="fas fa-folder-open"></i> 批次管理</div>
+                <div class="nav-item" onclick="app.switchTab('whitelist')"><i class="fas fa-list-ul"></i> 白名单管理</div>
+                <!-- 账号管理 -->
+                <div class="nav-item" onclick="app.switchTab('account')"><i class="fas fa-users-cog"></i> 账号管理</div>
+
+                <!-- 面板：批次管理 -->
+                <div id="panel-batch">
+                    <div style="margin-top: 20px;">
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--dark);">新建批次 (Excel)</label>
+                        <div class="card" style="padding: 20px; text-align: center; border: 2px dashed #cbd5e1; cursor: pointer; background: #f8fafc; transition: border 0.2s;" onmouseover="this.style.borderColor='#2563eb'" onmouseout="this.style.borderColor='#cbd5e1'" onclick="document.getElementById('file-uploader').click()">
+                            <i class="fas fa-cloud-upload-alt" style="font-size: 1.8rem; color: #94a3b8;"></i>
+                            <p style="font-size: 0.85rem; margin-top: 8px; color: #64748b;">点击上传 Excel 文件</p>
+                            <input type="file" id="file-uploader" accept=".xlsx, .xls" style="display: none;" onchange="app.handleUpload(this)">
+                        </div>
+                    </div>
+                    
+                    <!-- 批量操作栏 -->
+                    <div style="margin-top:15px; padding: 10px 5px; border-bottom:1px solid var(--bg-hover); display:flex; align-items:center; justify-content:space-between;">
+                        <span style="font-weight:600; font-size:0.85rem; color:var(--text-gray);">历史批次</span>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn btn-ghost btn-sm" onclick="app.toggleSelectAll(this)">全选</button>
+                            <button class="btn btn-danger btn-sm" onclick="app.batchDeleteSelected()">删除选中</button>
+                        </div>
+                    </div>
+
+                    <ul id="batch-list-ul" class="batch-list"></ul>
+                </div>
+
+                <!-- 面板：白名单管理 (只保留导入功能) -->
+                <div id="panel-whitelist" class="hidden">
+                    <div style="margin-top: 20px;">
+                        <label style="font-size:0.85rem; font-weight:600;">导入白名单</label>
+                        <div style="font-size:0.75rem; color:#94a3b8; margin-bottom:8px; line-height:1.4;">格式：一行一条，包含工号和姓名（空格分隔）<br>例如：2024080001 张三</div>
+                        <div class="card" style="padding: 15px; text-align: center; border: 2px dashed #cbd5e1; cursor: pointer; background: #f8fafc;" onclick="document.getElementById('whitelist-uploader').click()">
+                            <i class="fas fa-file-import" style="font-size: 1.5rem; color: #94a3b8;"></i>
+                            <input type="file" id="whitelist-uploader" accept=".txt" style="display: none;" onchange="app.handleWhitelistUpload(this)">
+                        </div>
+                    </div>
+                    <div style="padding: 20px; color: #64748b; font-size: 0.85rem; text-align: center;">
+                        <i class="fas fa-info-circle"></i> 白名单列表已移至右侧面板展示
+                    </div>
+                </div>
+
+                <!-- 面板：账号管理 (只保留提示) -->
+                <div id="panel-account" class="hidden">
+                    <div style="margin-top: 20px;">
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--dark);">教师账号管理</label>
+                        <div style="padding: 15px; background: #eff6ff; border-radius: 6px; color: var(--primary); font-size: 0.9rem;">
+                            <i class="fas fa-check-circle"></i> 已注册教师列表已移至右侧面板
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main>
+                <!-- 主内容：批次详情 -->
+                <div id="content-batch">
+                    <div style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+                        <h3 id="current-batch-title" style="font-size:1.2rem; color:var(--dark); margin:0;">请选择批次</h3>
+                    </div>
+
+                    <div class="config-section" id="batch-config">
+                        <div class="config-item">
+                            <span>表头行数设置 (1-5行):</span>
+                            <select id="header-select" style="width:auto; padding:6px;" onchange="app.updateHeaderCount(this.value)">
+                                <option value="1">1行</option>
+                                <option value="2" selected>2行</option>
+                                <option value="3">3行</option>
+                                <option value="4">4行</option>
+                                <option value="5">5行</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <span style="color:var(--primary); font-weight:bold;">发布状态:</span>
+                            <label style="display:flex; align-items:center; cursor:pointer; padding: 4px 8px; border-radius: 4px; transition: background 0.2s;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='transparent'">
+                                <input type="checkbox" id="check-publish" onchange="app.togglePublish(this.checked)"> 
+                                <span style="margin-left:6px; color:var(--dark);">已发布 (教师可见)</span>
+                            </label>
+                        </div>
+                        <div class="config-item">
+                            <span>核对截止时间:</span>
+                            <input type="datetime-local" id="input-deadline" style="width:auto;" onchange="app.updateDeadline(this.value)">
+                        </div>
+                    </div>
+
+                    <div class="note-section">
+                        <span class="note-label">批次注意事项<br>(教师端可见):</span>
+                        <textarea id="batch-note" class="note-area" placeholder="在此输入批次备注信息，输入后自动保存..." oninput="app.autoSaveNote(this.value)"></textarea>
+                    </div>
+
+                    <div class="card" id="stats-dashboard" style="padding: 12px 20px;">
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap: 8px; max-width: fit-content;">
+                            <span style="margin-right:5px; font-weight:bold; color:var(--text-gray); border-right: 2px solid #e2e8f0; padding-right: 10px;">数据概览</span>
+                            
+                            <button class="stat-link text-dark" onclick="app.showStatDetails('sysTotal')"><i class="fas fa-users"></i> 教师总数 <span id="stat-sysTotal-num">(0)</span></button>
+                            <button class="stat-link text-primary" onclick="app.showStatDetails('distributed')"><i class="fas fa-paper-plane"></i> 已发放 <span id="stat-dist-num">(0)</span></button>
+                            <button class="stat-link text-danger" onclick="app.showStatDetails('unregistered')"><i class="fas fa-user-slash"></i> 未注册 <span id="stat-unreg-num">(0)</span></button>
+                            
+                            <button class="stat-link text-danger" onclick="app.showStatDetails('unmatched')"><i class="fas fa-exclamation-circle"></i> 未匹配 <span id="stat-unmatched-num">(0)</span></button>
+                            
+                            <div style="width: 1px; height: 16px; background: #cbd5e1; margin: 0 5px;"></div>
+                            
+                            <button class="stat-link text-success" onclick="app.showStatDetails('ok')"><i class="fas fa-check"></i> 核对无误 <span id="stat-ok-num">(0)</span></button>
+                            <button class="stat-link text-warning" onclick="app.showStatDetails('pending')"><i class="fas fa-clock"></i> 未核对 <span id="stat-pending-num">(0)</span></button>
+                            <button class="stat-link text-danger" onclick="app.showStatDetails('error')"><i class="fas fa-exclamation-triangle"></i> 核对有误 <span id="stat-err-num">(0)</span></button>
+                        </div>
+                    </div>
+
+                    <!-- 筛选区域 -->
+                    <div class="card" style="padding: 12px 20px; display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                        <span style="font-weight:bold; color:var(--text-gray);"><i class="fas fa-filter"></i> 筛选：</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label style="font-size: 0.85rem; color: var(--text-gray);">工号：</label>
+                            <input type="text" id="filter-id" class="form-input" style="width: 120px; padding: 6px 10px;" placeholder="输入工号" oninput="app.applyFilters()">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label style="font-size: 0.85rem; color: var(--text-gray);">姓名：</label>
+                            <input type="text" id="filter-name" class="form-input" style="width: 100px; padding: 6px 10px;" placeholder="输入姓名" oninput="app.applyFilters()">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <label style="font-size: 0.85rem; color: var(--text-gray);">核对状态：</label>
+                            <select id="filter-status" class="form-input" style="width: auto; padding: 6px 10px;" onchange="app.applyFilters()">
+                                <option value="">全部</option>
+                                <option value="pending">未核对</option>
+                                <option value="ok">无误</option>
+                                <option value="error">有误</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-ghost btn-sm" onclick="app.clearFilters()"><i class="fas fa-times"></i> 清除筛选</button>
+                        <div style="margin-left: auto;">
+                            <button class="btn btn-primary btn-sm" onclick="app.exportBatchExcel()"><i class="fas fa-download"></i> 导出Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="card" style="padding:0; overflow: hidden;">
+                        <div class="table-container">
+                            <table class="data-table" id="admin-table-el">
+                                <thead id="table-head"></thead>
+                                <tbody id="table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主内容：白名单列表 (移至右侧) -->
+                <div id="content-whitelist" class="hidden">
+                    <div class="card" style="padding: 0; overflow: hidden;">
+                        <div style="padding: 15px 25px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: var(--dark); display:flex; justify-content:space-between; align-items:center;">
+                            <span><i class="fas fa-list-ul" style="color:var(--primary); margin-right:8px;"></i> 白名单列表</span>
+                            <span style="font-size:0.9rem; color:var(--text-gray);">共 <span id="whitelist-count-main" style="color:var(--dark); font-weight:bold;">0</span> 人</span>
+                        </div>
+                        <div id="whitelist-container-main" style="padding: 25px; min-height: 400px; background: #fff;"></div>
+                    </div>
+                </div>
+
+                <!-- 主内容：账号列表 (移至右侧) -->
+                <div id="content-account" class="hidden">
+                    <div class="card" style="padding: 0; overflow: hidden;">
+                        <div style="padding: 15px 25px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: var(--dark); display:flex; justify-content:space-between; align-items:center;">
+                            <span><i class="fas fa-users-cog" style="color:var(--primary); margin-right:8px;"></i> 已注册教师列表</span>
+                            <div style="display:flex; gap:10px;">
+                                <button class="btn btn-primary btn-sm" onclick="app.exportTeachersExcel()">导出Excel</button>
+                            </div>
+                        </div>
+                        <div class="table-container" style="max-height: none;">
+                            <table class="data-table" id="account-table-main">
+                                <thead>
+                                    <tr>
+                                            <th>工号</th>
+                                            <th>姓名</th>
+                                            <th>注册时间</th>
+                                            <th>状态</th>
+                                            <th style="min-width: 180px;">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="account-table-body-main"></tbody>
+                                </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <div id="view-teacher" class="hidden" style="max-width: 1000px; margin: 0 auto; padding-bottom: 50px;">
+            <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 10px; color: var(--text-gray); font-size: 0.9rem;">
+                    <i class="fas fa-info-circle"></i>
+                    <span>以下为已发布的工资条，按时间倒序排列（最新发布在最前）</span>
+                </div>
+                <button class="btn btn-primary" onclick="app.showChangePassword()"><i class="fas fa-key"></i> 修改密码</button>
+            </div>
+            <div id="teacher-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 统计详情模态框 -->
+<div id="modal-stats" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="stats-modal-title">统计详情</h3>
+            <button class="btn btn-ghost" onclick="document.getElementById('modal-stats').classList.add('hidden')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="stats-modal-content"></div>
+    </div>
+</div>
+
+<!-- 编辑模态框 -->
+<div id="modal-edit" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>编辑工资明细</h3>
+            <button class="btn btn-ghost" onclick="app.closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div id="edit-form-container"></div>
+            <div style="margin-top: 25px; text-align: right; padding-top: 15px; border-top: 1px solid #f1f5f9;">
+                <button class="btn btn-ghost" onclick="app.closeModal()" style="margin-right: 10px;">取消</button>
+                <button class="btn btn-primary" onclick="app.saveEdit()">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑用户模态框 (账号管理) -->
+<div id="modal-user-edit" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>编辑教师资料</h3>
+            <button class="btn btn-ghost" onclick="document.getElementById('modal-user-edit').classList.add('hidden')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="edit-user-id">
+            <div class="form-group"><label>姓名</label><input id="edit-user-name" class="form-input"></div>
+            
+            <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #f1f5f9;">
+                <label style="display:flex; align-items:center; cursor:pointer; margin-bottom: 10px;">
+                    <input type="checkbox" id="check-edit-pwd" onchange="document.getElementById('edit-user-newpwd-group').classList.toggle('hidden')"> 
+                    <span style="margin-left:6px;">修改密码</span>
+                </label>
+                <div id="edit-user-newpwd-group" class="hidden">
+                    <label>新密码</label>
+                    <input type="password" id="edit-user-newpwd" class="form-input">
+                </div>
+            </div>
+            
+            <div style="margin-top: 20px; text-align: right;">
+                <button class="btn btn-ghost" onclick="document.getElementById('modal-user-edit').classList.add('hidden')">取消</button>
+                <button class="btn btn-primary" onclick="app.saveUserEdit()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 教师修改密码模态框 -->
+<div id="modal-change-pwd" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>修改密码</h3>
+            <button class="btn btn-ghost" onclick="document.getElementById('modal-change-pwd').classList.add('hidden')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group"><label>原密码</label><input type="password" id="change-old-pwd" class="form-input" placeholder="请输入原密码"></div>
+            <div class="form-group"><label>新密码</label><input type="password" id="change-new-pwd" class="form-input" placeholder="请输入新密码"></div>
+            <div class="form-group"><label>确认新密码</label><input type="password" id="change-confirm-pwd" class="form-input" placeholder="请再次输入新密码"></div>
+            <div style="margin-top: 20px; text-align: right;">
+                <button class="btn btn-ghost" onclick="document.getElementById('modal-change-pwd').classList.add('hidden')">取消</button>
+                <button class="btn btn-primary" onclick="app.submitChangePassword()">确认修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const app = {
+    db: { users: [], batches: [], records: [], whitelist: [] },
+    currUser: null,
+    activeBatchId: null,
+    editingRecordId: null,
+    editingUserId: null,
+    tempSmsCode: null,
+    isRegisterMode: false,
+    currentStats: {},
+
+    init: function() {
+        this.loadData();
+        this.checkSession();
+    },
+
+    loadData: function() {
+        const keys = ['users', 'batches', 'records'];
+        keys.forEach(k => { 
+            const d = localStorage.getItem(`pro_${k}`); 
+            this.db[k] = d ? JSON.parse(d) : []; 
+        });
+        
+        const w = localStorage.getItem('pro_whitelist');
+        if (w) {
+            const parsed = JSON.parse(w);
+            if (parsed.length > 0 && typeof parsed[0] === 'string') {
+                this.db.whitelist = parsed.map(str => {
+                    const parts = str.split(' ');
+                    return { id: parts[0], name: parts[1] || '' };
+                });
+                this.saveData();
+            } else {
+                this.db.whitelist = parsed;
+            }
+        } else { this.db.whitelist = []; }
+
+        let admin = this.db.users.find(u => u.id === 'admin');
+        if (!admin) {
+            this.db.users.push({ id: 'admin', name: '管理员', pwd: 'admin123', role: 'admin', locked: false, loginAttempts: 0 });
+            this.saveData();
+        }
+    },
+
+    saveData: function() { 
+        const keys = ['users', 'batches', 'records', 'whitelist']; 
+        try {
+            keys.forEach(k => localStorage.setItem(`pro_${k}`, JSON.stringify(this.db[k]))); 
+        } catch(e) {
+            console.error("Storage error", e);
+            this.toast('保存失败：存储空间不足', 'error');
+        }
+    },
+
+    sortBatchesDesc: function(batches) {
+        return [...batches].sort((a, b) => b.id - a.id);
+    },
+
+    showLogin: function() { 
+        this.isRegisterMode = false;
+        document.getElementById('view-forgot').classList.add('hidden');
+        document.getElementById('view-auth').classList.remove('hidden');
+        document.getElementById('form-login').classList.remove('hidden'); 
+        document.getElementById('form-register').classList.add('hidden'); 
+        document.getElementById('auth-title').innerText = '工资条核对系统'; 
+    },
+    
+    showRegister: function() { 
+        this.isRegisterMode = true;
+        document.getElementById('form-login').classList.add('hidden'); 
+        document.getElementById('form-register').classList.remove('hidden'); 
+        document.getElementById('auth-title').innerText = '教师注册'; 
+    },
+    
+    showForgot: function() {
+        document.getElementById('view-auth').classList.add('hidden');
+        document.getElementById('view-forgot').classList.remove('hidden');
+    },
+
+    handleAuth: function(e) {
+        e.preventDefault();
+        
+        if (this.isRegisterMode) {
+            const name = document.getElementById('inp-name').value.trim();
+            const id = document.getElementById('inp-reg-id').value.trim();
+            const pwd = document.getElementById('inp-reg-pwd').value.trim();
+            
+            if (!name || !id || !pwd) return this.toast('请填写完整信息', 'error');
+            if (this.db.users.find(u => u.id === id)) return this.toast('该工号已注册', 'error');
+            
+            const match = this.db.whitelist.find(w => w.id === id && w.name === name);
+            if (!match) {
+                const whitelistEntry = this.db.whitelist.find(w => w.id === id);
+                if (whitelistEntry) {
+                    return this.toast(`姓名与白名单不匹配，工号 ${id} 对应的姓名是：${whitelistEntry.name}`, 'error');
+                } else {
+                    return this.toast('工号不在白名单中，无法注册', 'error');
+                }
+            }
+
+            this.db.users.push({ id, name, pwd, role: 'teacher', date: new Date().toLocaleString(), locked: false, loginAttempts: 0 });
+            this.saveData();
+            this.toast('注册成功，请登录', 'success');
+            this.showLogin();
+        } else {
+            const id = document.getElementById('inp-id').value.trim();
+            const pwd = document.getElementById('inp-pwd').value.trim();
+            
+            const user = this.db.users.find(u => u.id === id);
+            if (!user) return this.toast('用户不存在', 'error');
+            
+            // 检查锁定状态
+            if (user.locked) return this.toast('账号已锁定，请联系管理员重置密码', 'error');
+            
+            // 检查登录失败次数
+            if (user.loginAttempts >= 3) {
+                user.locked = true;
+                this.saveData();
+                return this.toast('登录失败次数过多，账号已锁定，请联系管理员重置密码', 'error');
+            }
+            
+            if (user.pwd === pwd) { 
+                // 登录成功，重置失败次数
+                user.loginAttempts = 0;
+                user.locked = false;
+                this.saveData();
+                
+                this.currUser = user; 
+                sessionStorage.setItem('pro_user', JSON.stringify(user)); 
+                this.enterSystem(); 
+            } else { 
+                // 增加失败次数
+                user.loginAttempts = (user.loginAttempts || 0) + 1;
+                const remaining = 3 - user.loginAttempts;
+                this.saveData();
+                
+                if (remaining <= 0) {
+                    user.locked = true;
+                    this.saveData();
+                    this.toast('登录失败次数过多，账号已锁定，请联系管理员重置密码', 'error');
+                } else {
+                    this.toast(`密码错误，还剩 ${remaining} 次机会`, 'error');
+                }
+            }
+        }
+    },
+
+    showChangePassword: function() {
+        document.getElementById('change-old-pwd').value = '';
+        document.getElementById('change-new-pwd').value = '';
+        document.getElementById('change-confirm-pwd').value = '';
+        document.getElementById('modal-change-pwd').classList.remove('hidden');
+    },
+
+    submitChangePassword: function() {
+        const oldPwd = document.getElementById('change-old-pwd').value.trim();
+        const newPwd = document.getElementById('change-new-pwd').value.trim();
+        const confirmPwd = document.getElementById('change-confirm-pwd').value.trim();
+        
+        if (!oldPwd || !newPwd || !confirmPwd) {
+            return this.toast('请填写完整信息', 'error');
+        }
+        
+        if (this.currUser.pwd !== oldPwd) {
+            return this.toast('原密码错误', 'error');
+        }
+        
+        if (newPwd !== confirmPwd) {
+            return this.toast('两次输入的新密码不一致', 'error');
+        }
+        
+        if (newPwd.length < 4) {
+            return this.toast('密码长度至少4位', 'error');
+        }
+        
+        // 更新密码
+        const user = this.db.users.find(u => u.id === this.currUser.id);
+        if (user) {
+            user.pwd = newPwd;
+            this.currUser.pwd = newPwd;
+            sessionStorage.setItem('pro_user', JSON.stringify(this.currUser));
+            this.saveData();
+            document.getElementById('modal-change-pwd').classList.add('hidden');
+            this.toast('密码修改成功', 'success');
+        }
+    },
+
+    checkSession: function() {
+        const u = sessionStorage.getItem('pro_user');
+        if (u) { 
+            this.currUser = JSON.parse(u); 
+            this.enterSystem(); 
+        } else { 
+            this.showLogin(); 
+        }
+    },
+
+    enterSystem: function() {
+        document.getElementById('view-auth').classList.add('hidden');
+        document.getElementById('view-forgot').classList.add('hidden');
+        document.getElementById('view-system').classList.remove('hidden');
+        document.getElementById('header-user').innerText = `${this.currUser.name} (${this.currUser.id})`;
+        document.getElementById('header-role').innerText = this.currUser.role === 'admin' ? '管理员' : '教师';
+        
+        if (this.currUser.role === 'admin') { 
+            document.getElementById('view-admin').classList.remove('hidden'); 
+            this.renderBatchList(); 
+            this.renderWhitelistMain(); 
+            this.renderAccountMain();
+        } else { 
+            document.getElementById('view-teacher').classList.remove('hidden'); 
+            this.renderTeacherView(); 
+        }
+    },
+
+    logout: function() { 
+        this.currUser = null; 
+        sessionStorage.removeItem('pro_user'); 
+        location.reload(); 
+    },
+
+    switchTab: function(tab) {
+        const items = document.querySelectorAll('.nav-item'); 
+        items.forEach(i => i.classList.remove('active')); 
+        const target = event.currentTarget;
+        if (target) target.classList.add('active');
+        
+        if (tab === 'batch') { 
+            document.getElementById('panel-batch').classList.remove('hidden'); 
+            document.getElementById('panel-whitelist').classList.add('hidden'); 
+            document.getElementById('panel-account').classList.add('hidden'); 
+            
+            document.getElementById('content-batch').classList.remove('hidden');
+            document.getElementById('content-whitelist').classList.add('hidden');
+            document.getElementById('content-account').classList.add('hidden');
+        } else if (tab === 'whitelist') { 
+            document.getElementById('panel-batch').classList.add('hidden'); 
+            document.getElementById('panel-whitelist').classList.remove('hidden'); 
+            document.getElementById('panel-account').classList.add('hidden'); 
+
+            document.getElementById('content-batch').classList.add('hidden');
+            document.getElementById('content-whitelist').classList.remove('hidden');
+            document.getElementById('content-account').classList.add('hidden');
+        } else if (tab === 'account') {
+            document.getElementById('panel-batch').classList.add('hidden'); 
+            document.getElementById('panel-whitelist').classList.add('hidden'); 
+            document.getElementById('panel-account').classList.remove('hidden'); 
+
+            document.getElementById('content-batch').classList.add('hidden');
+            document.getElementById('content-whitelist').classList.add('hidden');
+            document.getElementById('content-account').classList.remove('hidden');
+        }
+    },
+
+    // === 核心解析逻辑：支持无工号时通过白名单匹配 ===
+    parseRowData: function(row) {
+        const col0 = row[0] !== undefined ? String(row[0]).trim() : '';
+        const col1 = row[1] !== undefined ? String(row[1]).trim() : '';
+
+        const whitelistMap = new Map(this.db.whitelist.map(w => [w.name, w.id]));
+        const whitelistNames = new Set(this.db.whitelist.map(w => w.name));
+        const hasChinese = /[\u4e00-\u9fa5]/.test(col0);
+
+        // 场景1: 第0列在白名单中 (无工号，第一列是姓名)
+        if (whitelistNames.has(col0)) {
+            return {
+                workId: whitelistMap.get(col0),
+                name: col0,
+                dataStartIndex: 1
+            };
+        }
+
+        // 场景2: 第0列为空，第1列在白名单中 (无工号，第一列为空，第二列是姓名)
+        if (!col0 && whitelistNames.has(col1)) {
+            return {
+                workId: whitelistMap.get(col1),
+                name: col1,
+                dataStartIndex: 2
+            };
+        }
+
+        // 场景3: 第0列为空，且第1列不在白名单 (无工号，第一列为空，第二列是姓名但没匹配到)
+        if (!col0) {
+            return {
+                workId: '白名单无此人',
+                name: col1,
+                dataStartIndex: 2
+            };
+        }
+
+        // 场景4: 第0列不为空，也不在白名单，但包含中文 (可能是姓名，但不在白名单)
+        if (hasChinese) {
+            return {
+                workId: '白名单无此人',
+                name: col0,
+                dataStartIndex: 1
+            };
+        }
+
+        // 场景5: 第0列有内容 (默认当做工号处理)
+        return {
+            workId: col0,
+            name: col1,
+            dataStartIndex: 2
+        };
+    },
+
+    handleUpload: function(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        document.getElementById('loading-overlay').classList.remove('hidden');
+
+        setTimeout(() => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const wb = XLSX.read(e.target.result, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1 }); 
+
+                    if (rawRows.length < 3) throw new Error("Excel 内容过少，至少需要包含表头和数据");
+
+                    const merges = ws['!merges'] || [];
+                    const headerRows = [rawRows[0] || [], rawRows[1] || []];
+                    const dataRows = rawRows.slice(2);
+                    const batchId = Date.now(); 
+                    const batchName = file.name;
+                    
+                    this.db.batches.unshift({ 
+                        id: batchId, 
+                        name: batchName, 
+                        date: new Date().toLocaleString(), 
+                        headers: headerRows,
+                        rawRows: rawRows, 
+                        merges: merges,
+                        isPublished: false,
+                        deadline: '',
+                        note: '',
+                        headerRows: 2,
+                    });
+                    this.activeBatchId = batchId;
+
+                    let count = 0;
+
+                    dataRows.forEach(row => {
+                        if (!row || row.length === 0) return;
+                        
+                        const parsed = this.parseRowData(row);
+                        if (!parsed.name) return;
+
+                        const { workId, name, dataStartIndex } = parsed;
+                        
+                        const details = {};
+                        const headerCols = headerRows[0].length;
+                        for (let i = 2; i < headerCols; i++) {
+                            const actualRowIndex = i - 2 + dataStartIndex;
+                            details[`col_${i}`] = row[actualRowIndex] !== undefined ? row[actualRowIndex] : "";
+                        }
+
+                        this.db.records.push({
+                            id: Date.now() + Math.random(),
+                            batchId: batchId,
+                            workId: workId,
+                            name: name,
+                            details: details,
+                            status: 'pending',
+                            feedback: ''
+                        });
+                        count++;
+                    });
+
+                    this.saveData();
+                    this.renderBatchList();
+                    this.renderBatchDetails(batchId);
+                    
+                    this.toast(`导入成功：${batchName}，共 ${count} 条记录`, 'success');
+                    input.value = '';
+
+                } catch (err) {
+                    console.error(err);
+                    this.toast(err.message || '文件解析失败', 'error');
+                } finally {
+                    document.getElementById('loading-overlay').classList.add('hidden');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }, 100);
+    },
+
+    generateTableHeadHTML: function(headerRows, merges, headerCount = 2) {
+        let html = '';
+        for (let r = 0; r < headerCount; r++) {
+            html += '<tr>';
+            const row = headerRows[r] || [];
+            
+            for (let c = 0; c < row.length; c++) {
+                const merge = merges.find(m => m.s.r === r && m.s.c === c);
+                
+                if (merge) {
+                    const colspan = merge.e.c - merge.s.c + 1;
+                    const rowspan = merge.e.r - merge.s.r + 1;
+                    const val = row[c] || "";
+                    html += `<th colspan="${colspan}" rowspan="${rowspan}">${val}</th>`;
+                    c += colspan - 1;
+                } else {
+                    const isCovered = merges.some(m => 
+                        m.s.r <= r && m.e.r >= r && 
+                        m.s.c <= c && m.e.c >= c && 
+                        (m.s.r !== r || m.s.c !== c)
+                    );
+                    if (!isCovered) html += `<th>${row[c] || ""}</th>`;
+                }
+            }
+            html += '</tr>';
+        }
+        return html;
+    },
+
+    renderBatchList: function() {
+        const ul = document.getElementById('batch-list-ul'); 
+        ul.innerHTML = '';
+        const sortedBatches = this.sortBatchesDesc(this.db.batches);
+        
+        sortedBatches.forEach(b => {
+            const li = document.createElement('li');
+            li.className = `batch-item ${b.id === this.activeBatchId ? 'active' : ''}`;
+            const dot = b.isPublished ? 'bg-green' : 'bg-gray';
+            const statusText = b.isPublished ? '<span style="color:var(--success); font-weight:bold;">已发布</span>' : '<span style="color:var(--text-gray);">草稿</span>';
+            
+            // 复选框
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'batch-check';
+            checkbox.value = b.id;
+            checkbox.onclick = (e) => e.stopPropagation(); // 防止触发选择
+            li.appendChild(checkbox);
+
+            const spanText = document.createElement('span');
+            spanText.style.flex = '1';
+            spanText.style.display = 'flex';
+            spanText.style.alignItems = 'center';
+            spanText.style.justifyContent = 'space-between';
+            spanText.style.cursor = 'pointer';
+            spanText.onclick = () => app.selectBatch(b.id);
+            spanText.innerHTML = `<span style="display:flex;align-items:center;"><span class="batch-status-dot ${dot}"></span>${b.name}</span> <span style="font-size:0.75rem;">${statusText}</span>`;
+            li.appendChild(spanText);
+            ul.appendChild(li);
+        });
+
+        if (this.activeBatchId) {
+            this.renderBatchDetails(this.activeBatchId);
+        } else {
+            document.getElementById('current-batch-title').innerText = '请选择批次';
+            document.getElementById('table-head').innerHTML = '';
+            document.getElementById('table-body').innerHTML = '';
+            
+            ['stat-sysTotal-num', 'stat-dist-num', 'stat-unreg-num', 'stat-ok-num', 'stat-pending-num', 'stat-err-num', 'stat-unmatched-num'].forEach(id => {
+                document.getElementById(id).innerText = '(0)';
+            });
+        }
+    },
+
+    selectBatch: function(id) { 
+        this.activeBatchId = id; 
+        this.renderBatchList(); 
+        this.renderBatchDetails(id); 
+    },
+
+    renderBatchDetails: function(batchId, filteredRecords = null) {
+        const batch = this.db.batches.find(b => b.id === batchId); 
+        if(!batch) return;
+        const allRecords = this.db.records.filter(r => r.batchId === batchId);
+        const records = filteredRecords || allRecords;
+        document.getElementById('current-batch-title').innerText = batch.name;
+
+        document.getElementById('check-publish').checked = batch.isPublished;
+        document.getElementById('header-select').value = batch.headerRows || 2;
+        document.getElementById('input-deadline').value = batch.deadline || '';
+        document.getElementById('batch-note').value = batch.note || '';
+
+        const thead = document.getElementById('table-head');
+        thead.innerHTML = this.generateTableHeadHTML(batch.headers, batch.merges, batch.headerRows || 2);
+
+        const tbody = document.getElementById('table-body'); 
+        tbody.innerHTML = '';
+        
+        if (records.length === 0 && filteredRecords !== null) {
+            tbody.innerHTML = '<tr><td colspan="100" class="text-center text-gray" style="padding:20px;">无匹配的记录</td></tr>';
+        } else {
+            records.forEach(r => {
+                const tr = document.createElement('tr');
+                let rowStyle = r.status==='ok'?'background-color:#f0fdf4;':(r.status==='error'?'background-color:#fef2f2;':'');
+                if(rowStyle) tr.style = rowStyle;
+
+                const isRegistered = this.db.users.find(u => u.id === r.workId);
+
+                let tdId = document.createElement('td'); 
+                tdId.innerText = r.workId;
+                if (r.workId === '白名单无此人') {
+                    tdId.classList.add('text-danger');
+                    tdId.style.fontWeight = 'bold';
+                }
+                tr.appendChild(tdId);
+
+                let tdName = document.createElement('td'); 
+                tdName.innerText = r.name;
+                tr.appendChild(tdName);
+                
+                const headerCols = batch.headers[0].length;
+                for (let i = 2; i < headerCols; i++) {
+                    const td = document.createElement('td'); 
+                    td.innerText = r.details[`col_${i}`] || ""; 
+                    tr.appendChild(td);
+                }
+
+                const tdAction = document.createElement('td');
+                tdAction.style.minWidth = "140px";
+                tdAction.innerHTML = `<button class="btn btn-primary" style="padding:4px 8px; font-size:0.8rem;" onclick="app.openEditModal(${r.id})">编辑</button>
+                                       <button class="btn btn-danger" style="padding:4px 8px; font-size:0.8rem;" onclick="app.deleteRecord(${r.id})">删除</button>`;
+                tr.appendChild(tdAction);
+                
+                tbody.appendChild(tr);
+            });
+        }
+        this.updateStats(batchId, allRecords);
+    },
+
+    // 筛选功能
+    applyFilters: function() {
+        if (!this.activeBatchId) return;
+        
+        const filterId = document.getElementById('filter-id').value.trim().toLowerCase();
+        const filterName = document.getElementById('filter-name').value.trim().toLowerCase();
+        const filterStatus = document.getElementById('filter-status').value;
+        
+        let records = this.db.records.filter(r => r.batchId === this.activeBatchId);
+        
+        if (filterId) {
+            records = records.filter(r => r.workId.toLowerCase().includes(filterId));
+        }
+        if (filterName) {
+            records = records.filter(r => r.name.toLowerCase().includes(filterName));
+        }
+        if (filterStatus) {
+            records = records.filter(r => r.status === filterStatus);
+        }
+        
+        this.renderBatchDetails(this.activeBatchId, records);
+    },
+
+    clearFilters: function() {
+        document.getElementById('filter-id').value = '';
+        document.getElementById('filter-name').value = '';
+        document.getElementById('filter-status').value = '';
+        if (this.activeBatchId) {
+            this.renderBatchDetails(this.activeBatchId);
+        }
+    },
+
+    // 导出批次Excel
+    exportBatchExcel: function() {
+        if (!this.activeBatchId) {
+            return this.toast('请先选择批次', 'error');
+        }
+        
+        const batch = this.db.batches.find(b => b.id === this.activeBatchId);
+        if (!batch) return this.toast('批次不存在', 'error');
+        
+        const records = this.db.records.filter(r => r.batchId === this.activeBatchId);
+        if (records.length === 0) return this.toast('无数据可导出', 'error');
+        
+        // 构建导出数据
+        const headers = ['工号', '姓名'];
+        const headerCols = batch.headers[0].length;
+        for (let i = 2; i < headerCols; i++) {
+            headers.push(batch.headers[batch.headerRows - 1]?.[i] || `列${i}`);
+        }
+        headers.push('核对状态', '反馈说明');
+        
+        const data = [headers];
+        
+        records.forEach(r => {
+            const row = [r.workId, r.name];
+            for (let i = 2; i < headerCols; i++) {
+                row.push(r.details[`col_${i}`] || '');
+            }
+            const statusText = r.status === 'ok' ? '无误' : (r.status === 'error' ? '有误' : '未核对');
+            row.push(statusText, r.feedback || '');
+            data.push(row);
+        });
+        
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "工资核对表");
+        XLSX.writeFile(wb, `${batch.name.replace(/\.(xlsx|xls)$/i, '')}_核对表.xlsx`);
+        this.toast('导出成功', 'success');
+    },
+
+    updateStats: function(batchId, records) {
+        const allTeachers = this.db.users.filter(u => u.role === 'teacher');
+        const sysTotal = allTeachers.length;
+        const imported = records.length;
+        const distributed = imported;
+        const unregistered = records.filter(r => !this.db.users.find(u => u.id === r.workId)).length;
+        const unmatched = records.filter(r => r.workId === '白名单无此人').length;
+        const ok = records.filter(r => r.status === 'ok').length;
+        const pending = records.filter(r => r.status === 'pending').length;
+        const err = records.filter(r => r.status === 'error').length;
+
+        document.getElementById('stat-sysTotal-num').innerText = `(${sysTotal})`;
+        document.getElementById('stat-dist-num').innerText = `(${distributed})`;
+        document.getElementById('stat-unreg-num').innerText = `(${unregistered})`;
+        document.getElementById('stat-unmatched-num').innerText = `(${unmatched})`;
+        document.getElementById('stat-ok-num').innerText = `(${ok})`;
+        document.getElementById('stat-pending-num').innerText = `(${pending})`;
+        document.getElementById('stat-err-num').innerText = `(${err})`;
+
+        this.currentStats = {
+            sysTotal: { list: allTeachers.map(t => `${t.name}(${t.id})`).join('、'), title: '系统教师总名单' },
+            distributed: { list: '全部已导入记录', title: '已导入发放记录' },
+            unregistered: { list: records.filter(r => !this.db.users.find(u => u.id === r.workId)).map(r => `${r.name}(${r.workId})`).join('、') || '无', title: '未注册人员名单' },
+            unmatched: { list: records.filter(r => r.workId === '白名单无此人').map(r => r.name).join('、') || '无', title: '白名单无此人名单' },
+            ok: { list: records.filter(r => r.status === 'ok').map(r => r.name).join('、') || '无', title: '核对无误名单' },
+            pending: { list: records.filter(r => r.status === 'pending').map(r => r.name).join('、') || '无', title: '未核对名单' },
+            error: { raw: records.filter(r => r.status === 'error'), title: '核对有误详情' }
+        };
+    },
+
+    showStatDetails: function(type) {
+        if (!this.currentStats || !this.currentStats[type]) return;
+        const data = this.currentStats[type];
+        const modal = document.getElementById('modal-stats');
+        const container = document.getElementById('stats-modal-content');
+        document.getElementById('stats-modal-title').innerText = data.title;
+        container.innerHTML = '';
+
+        if (type === 'error') {
+            if (data.raw.length === 0) container.innerHTML = '<div class="text-gray text-center">无错误记录</div>';
+            data.raw.forEach(r => {
+                const item = document.createElement('div');
+                item.className = 'detail-item';
+                item.innerHTML = `<strong>${r.name} (${r.workId})</strong><span class="error-feedback">错误: ${r.feedback || '未填写描述'}</span>`;
+                container.appendChild(item);
+            });
+        } else {
+            if (!data.list) container.innerHTML = '<div class="text-gray text-center">无数据</div>';
+            else container.innerHTML = `<div style="line-height:1.8; color:var(--dark);">${data.list}</div>`;
+        }
+        modal.classList.remove('hidden');
+    },
+
+    // 新增全选功能
+    toggleSelectAll: function(btn) {
+        const checks = document.querySelectorAll('.batch-check');
+        if (checks.length === 0) return;
+        
+        // 检查是否已全选
+        const allChecked = Array.from(checks).every(c => c.checked);
+        
+        // 切换状态：如果全选了就取消，否则全选
+        const newState = !allChecked;
+        
+        checks.forEach(c => c.checked = newState);
+        
+        // 更新按钮文字
+        btn.innerText = newState ? '取消全选' : '全选';
+    },
+
+    batchDeleteSelected: function() {
+        const checks = document.querySelectorAll('.batch-check:checked');
+        if (checks.length === 0) return this.toast('请先勾选要删除的批次', 'warning');
+        if (!confirm(`确定删除选中的 ${checks.length} 个批次及其所有数据吗？此操作不可恢复。`)) return;
+
+        const idsToDelete = Array.from(checks).map(c => Number(c.value));
+
+        // 检查当前激活批次是否在删除列表中
+        const activeDeleted = this.activeBatchId && idsToDelete.includes(this.activeBatchId);
+
+        // 删除批次
+        this.db.batches = this.db.batches.filter(b => !idsToDelete.includes(b.id));
+        // 删除关联记录
+        this.db.records = this.db.records.filter(r => !idsToDelete.includes(r.batchId));
+
+        // 重置当前批次
+        if (activeDeleted) {
+            this.activeBatchId = null;
+        }
+
+        this.saveData();
+        this.renderBatchList();
+        this.toast('批量删除成功', 'success');
+    },
+
+    togglePublish: function(checked) {
+        if (!this.activeBatchId) return;
+        const batch = this.db.batches.find(b => b.id === this.activeBatchId);
+        batch.isPublished = checked;
+        this.saveData();
+        this.renderBatchList();
+        this.toast(checked ? '批次已发布，教师可查看' : '批次已设为草稿', 'success');
+    },
+
+    updateDeadline: function(val) { 
+        if (!this.activeBatchId) return; 
+        const batch = this.db.batches.find(b => b.id === this.activeBatchId); 
+        batch.deadline = val; 
+        this.saveData(); 
+    },
+    
+    autoSaveNote: function(val) { 
+        if (!this.activeBatchId) return; 
+        const batch = this.db.batches.find(b => b.id === this.activeBatchId); 
+        batch.note = val; 
+        this.saveData(); 
+    },
+    
+    updateHeaderCount: function(val) {
+        if (!this.activeBatchId) return;
+        const batch = this.db.batches.find(b => b.id === this.activeBatchId);
+        const newHeaderRows = parseInt(val);
+        
+        if (newHeaderRows < 1 || newHeaderRows > 5) {
+            this.toast('表头行数必须在1-5之间', 'error');
+            return;
+        }
+
+        if (!batch.rawRows) {
+            if (newHeaderRows > (batch.headers ? batch.headers.length : 0)) {
+                this.toast('无法更新：该批次为旧版本数据，缺少原始行信息，请重新导入Excel', 'warning');
+                document.getElementById('header-select').value = batch.headerRows || 2;
+                return;
+            }
+            batch.headerRows = newHeaderRows;
+            this.saveData();
+            this.renderBatchDetails(this.activeBatchId);
+            this.toast('表头设置已更新 (旧数据模式)', 'success');
+            return;
+        }
+
+        const oldRecords = this.db.records.filter(r => r.batchId === this.activeBatchId);
+        const statusMap = {};
+        oldRecords.forEach(r => {
+            statusMap[r.workId] = { status: r.status, feedback: r.feedback };
+        });
+
+        batch.headerRows = newHeaderRows;
+        batch.headers = batch.rawRows.slice(0, newHeaderRows).map(r => r || []);
+
+        this.db.records = this.db.records.filter(r => r.batchId !== this.activeBatchId);
+        
+        const dataRows = batch.rawRows.slice(newHeaderRows);
+        let count = 0;
+
+        dataRows.forEach(row => {
+            if (!row || row.length === 0) return;
+            
+            const parsed = this.parseRowData(row);
+            if (!parsed || !parsed.name) return;
+
+            const { workId, name, dataStartIndex } = parsed;
+            
+            const details = {};
+            const headerCols = batch.headers[0].length;
+            for (let i = 2; i < headerCols; i++) {
+                const actualRowIndex = i - 2 + dataStartIndex;
+                details[`col_${i}`] = row[actualRowIndex] !== undefined ? row[actualRowIndex] : "";
+            }
+
+            const saved = statusMap[workId] || { status: 'pending', feedback: '' };
+
+            this.db.records.push({
+                id: Date.now() + Math.random(),
+                batchId: this.activeBatchId,
+                workId: workId,
+                name: name,
+                details: details,
+                status: saved.status,
+                feedback: saved.feedback
+            });
+            count++;
+        });
+
+        this.saveData();
+        this.renderBatchDetails(this.activeBatchId);
+        this.toast(`表头已更新为 ${newHeaderRows} 行，数据已重新生成 (保留核对状态)`, 'success');
+    },
+    
+    deleteBatch: function() { 
+        if (!confirm('确定删除本批次吗？此操作不可恢复。')) return; 
+        this.db.batches = this.db.batches.filter(b => b.id !== this.activeBatchId); 
+        this.db.records = this.db.records.filter(r => r.batchId !== this.activeBatchId); 
+        this.activeBatchId = null; 
+        this.saveData(); 
+        this.renderBatchList(); 
+        this.toast('批次已删除', 'success'); 
+    },
+
+    deleteRecord: function(id) {
+        if(!confirm('删除该条记录？')) return;
+        this.db.records = this.db.records.filter(r => r.id !== id);
+        this.saveData();
+        this.renderBatchDetails(this.activeBatchId);
+    },
+
+    openEditModal: function(id) {
+        this.editingRecordId = id;
+        const r = this.db.records.find(item => item.id === id);
+        const container = document.getElementById('edit-form-container');
+        
+        const isMissing = r.workId === '白名单无此人';
+        const idClass = isMissing ? 'text-danger' : '';
+        const idStyle = isMissing ? 'font-weight:bold; border-color:var(--danger);' : '';
+
+        container.innerHTML = `
+            <div class="form-group">
+                <label>工号</label>
+                <input class="form-input edit-id-input ${idClass}" style="${idStyle}" value="${r.workId}" data-key="workId">
+            </div>
+            <div class="form-group">
+                <label>姓名</label>
+                <input class="form-input" disabled value="${r.name}">
+            </div>
+        `;
+
+        for (const [key, val] of Object.entries(r.details)) {
+            const row = document.createElement('div');
+            row.className = 'edit-row';
+            const colIndex = parseInt(key.split('_')[1]);
+            row.innerHTML = `<div class="edit-key">数据项 ${colIndex}</div><input class="form-input" data-key="${key}" value="${val}">`;
+            container.appendChild(row);
+        }
+        document.getElementById('modal-edit').classList.remove('hidden');
+    },
+
+    closeModal: function() {
+        document.getElementById('modal-edit').classList.add('hidden');
+        this.editingRecordId = null;
+    },
+
+    saveEdit: function() {
+        const r = this.db.records.find(item => item.id === this.editingRecordId);
+        
+        const idInput = document.querySelector('.edit-id-input');
+        if(idInput) {
+            r.workId = idInput.value.trim();
+        }
+
+        document.querySelectorAll('#edit-form-container input:not(.edit-id-input)').forEach(inp => {
+            r.details[inp.getAttribute('data-key')] = inp.value;
+        });
+        this.saveData();
+        this.renderBatchDetails(this.activeBatchId);
+        this.closeModal();
+        this.toast('保存成功', 'success');
+    },
+
+    renderTeacherView: function() {
+        const list = document.getElementById('teacher-list');
+        list.innerHTML = ''; 
+        
+        const myId = this.currUser.id.trim();
+        const myRecords = this.db.records.filter(r => r.workId === myId);
+        const myBatchIds = [...new Set(myRecords.map(r => r.batchId))];
+        let validBatches = this.db.batches.filter(b => b.isPublished && myBatchIds.includes(b.id));
+        
+        if (validBatches.length === 0) {
+            let msg = '暂无已发布的工资条数据';
+            const div = document.createElement('div');
+            div.className = 'card text-center text-gray';
+            div.style.padding = '50px';
+            div.style.background = '#f8fafc';
+            div.innerHTML = `<i class="fas fa-box-open" style="font-size:3rem; margin-bottom:15px; opacity:0.5;"></i><br>${msg}`;
+            list.appendChild(div);
+            return;
+        }
+        
+        validBatches = this.sortBatchesDesc(validBatches);
+        
+        validBatches.forEach(batch => {
+            const records = myRecords.filter(r => r.batchId === batch.id);
+            if (records.length === 0) return;
+            const r = records[0];
+            
+            const isLocked = batch.deadline && new Date(batch.deadline).getTime() < new Date().getTime();
+            
+            const card = document.createElement('div');
+            card.className = 'salary-card';
+            
+            const head = document.createElement('div');
+            head.className = 'salary-head';
+            const headLeft = document.createElement('div');
+            headLeft.innerHTML = `<strong style="font-size:1.1rem;">${batch.name}</strong>`;
+            const headRight = document.createElement('span');
+            headRight.className = 'text-gray';
+            headRight.style.fontSize = '0.85rem';
+            headRight.innerHTML = `<i class="far fa-clock"></i> 发布于: ${batch.date}`;
+            head.appendChild(headLeft);
+            head.appendChild(headRight);
+            card.appendChild(head);
+
+            if (batch.note) {
+                const note = document.createElement('div');
+                note.className = 'salary-note';
+                note.innerHTML = `<i class="fas fa-bullhorn"></i> ${batch.note}`;
+                card.appendChild(note);
+            }
+
+            const tableContainer = document.createElement('div');
+            tableContainer.className = 'table-container';
+            tableContainer.style.maxHeight = '500px';
+            
+            const table = document.createElement('table');
+            table.className = 'data-table';
+            
+            const thead = document.createElement('thead');
+            thead.innerHTML = this.generateTableHeadHTML(batch.headers, batch.merges, batch.headerRows || 2);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            let tbodyHtml = '<tr>';
+            
+            tbodyHtml += `<td style="font-weight:bold;">${r.workId}</td>`;
+            tbodyHtml += `<td style="font-weight:bold;">${r.name}</td>`;
+            
+            const headerCols = batch.headers[0].length;
+            for(let i=2; i<headerCols; i++) tbodyHtml += `<td>${r.details[`col_${i}`] || ""}</td>`;
+            tbodyHtml += '</tr>';
+            tbody.innerHTML = tbodyHtml;
+            table.appendChild(tbody);
+
+            tableContainer.appendChild(table);
+            card.appendChild(tableContainer);
+
+            const actions = document.createElement('div');
+            actions.className = 'salary-actions';
+            
+            // 导出按钮
+            const exportBtn = document.createElement('button');
+            exportBtn.className = 'btn btn-ghost';
+            exportBtn.innerHTML = '<i class="fas fa-download"></i> 导出';
+            exportBtn.onclick = () => app.exportTeacherRecord(batch.id, r);
+            
+            if (isLocked) {
+                actions.innerHTML = `<div class="locked-msg"><i class="fas fa-lock"></i> 已过截止时间，系统已锁定，无法修改</div>`;
+                actions.appendChild(exportBtn);
+            } else {
+                if (r.status === 'pending') {
+                    const promptDiv = document.createElement('div');
+                    promptDiv.style.fontSize = '0.9rem';
+                    promptDiv.style.color = 'var(--text-gray)';
+                    promptDiv.style.flex = '1';
+                    promptDiv.innerHTML = '<i class="fas fa-search"></i> 请仔细核对上述数据';
+                    
+                    const btnOk = document.createElement('button');
+                    btnOk.type = 'button'; 
+                    btnOk.className = 'btn btn-success';
+                    btnOk.innerHTML = '<i class="fas fa-check"></i> 确认无误';
+                    btnOk.onclick = () => app.submitCheck(r.id, 'ok');
+                    
+                    const btnErr = document.createElement('button');
+                    btnErr.type = 'button'; 
+                    btnErr.className = 'btn btn-danger';
+                    btnErr.innerHTML = '<i class="fas fa-times"></i> 核对有误';
+                    btnErr.onclick = () => app.submitCheck(r.id, 'error');
+
+                    actions.appendChild(promptDiv);
+                    actions.appendChild(btnOk);
+                    actions.appendChild(btnErr);
+                    actions.appendChild(exportBtn);
+                } else if (r.status === 'ok') {
+                    actions.innerHTML = `<div class="text-success font-bold" style="flex:1"><i class="fas fa-check-circle"></i> 您已确认核对无误</div>`;
+                    actions.appendChild(exportBtn);
+                } else {
+                    actions.innerHTML = `<div class="text-danger font-bold" style="flex:1"><i class="fas fa-exclamation-circle"></i> 已反馈错误: ${r.feedback}</div>`;
+                    actions.appendChild(exportBtn);
+                }
+            }
+            card.appendChild(actions);
+            
+            list.appendChild(card);
+        });
+    },
+
+    // 教师端导出单条记录
+    exportTeacherRecord: function(batchId, record) {
+        const batch = this.db.batches.find(b => b.id === batchId);
+        if (!batch) return this.toast('导出失败', 'error');
+        
+        const headers = ['工号', '姓名'];
+        const headerCols = batch.headers[0].length;
+        for (let i = 2; i < headerCols; i++) {
+            headers.push(batch.headers[batch.headerRows - 1]?.[i] || `列${i}`);
+        }
+        
+        const data = [headers];
+        const row = [record.workId, record.name];
+        for (let i = 2; i < headerCols; i++) {
+            row.push(record.details[`col_${i}`] || '');
+        }
+        data.push(row);
+        
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "工资条");
+        XLSX.writeFile(wb, `${batch.name.replace(/\.(xlsx|xls)$/i, '')}_${record.name}.xlsx`);
+        this.toast('导出成功', 'success');
+    },
+
+    submitCheck: function(recordId, status) {
+        const r = this.db.records.find(i => i.id === recordId);
+        if (status === 'error') { 
+            const desc = prompt("请描述具体的错误信息："); 
+            if (desc) { 
+                r.status = 'error'; 
+                r.feedback = desc; 
+                this.toast('反馈已提交', 'success'); 
+            } 
+        } else { 
+            r.status = 'ok'; 
+            this.toast('确认成功', 'success'); 
+        }
+        this.saveData(); 
+        this.renderTeacherView();
+    },
+
+    // === 账号管理模块 ===
+    renderAccountMain: function() {
+        const tbody = document.getElementById('account-table-body-main');
+        tbody.innerHTML = '';
+        const teachers = this.db.users.filter(u => u.role === 'teacher');
+        
+        if (teachers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-gray" style="padding:20px;">暂无教师账号</td></tr>';
+            return;
+        }
+
+        teachers.forEach(u => {
+            const tr = document.createElement('tr');
+            const statusHtml = u.locked 
+                ? '<span class="text-danger"><i class="fas fa-lock"></i> 已锁定</span>' 
+                : '<span class="text-success"><i class="fas fa-check-circle"></i> 正常</span>';
+            
+            tr.innerHTML = `
+                <td>${u.id}</td>
+                <td>${u.name}</td>
+                <td style="color:var(--text-gray); font-size:0.8rem;">${u.date || '未知'}</td>
+                <td>${statusHtml}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm" onclick="app.adminResetPassword('${u.id}')">重置密码</button>
+                    ${u.locked ? `<button class="btn btn-success btn-sm" onclick="app.unlockUser('${u.id}')">解锁</button>` : ''}
+                    <button class="btn btn-danger btn-sm" onclick="app.deleteUser('${u.id}')">注销</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    },
+
+    unlockUser: function(id) {
+        const u = this.db.users.find(i => i.id === id);
+        if(u) {
+            u.locked = false;
+            u.loginAttempts = 0;
+            this.saveData();
+            this.renderAccountMain();
+            this.toast("账号已解锁", "success");
+        }
+    },
+
+    adminResetPassword: function(id) {
+        const newPwd = prompt("请输入新密码 (留空则重置为 123456)：\n点击取消放弃操作");
+        
+        // 用户点击取消时 prompt 返回 null
+        if (newPwd === null) {
+            return; // 取消操作，不做任何修改
+        }
+        
+        const u = this.db.users.find(i => i.id === id);
+        if(u) {
+            u.pwd = newPwd.trim() || "123456";
+            u.locked = false;
+            u.loginAttempts = 0;
+            this.saveData();
+            this.renderAccountMain();
+            this.toast("密码已重置为: " + (newPwd.trim() || "123456"), "success");
+        }
+    },
+
+    deleteUser: function(id) {
+        if(!confirm('确定注销该教师账号吗？删除后将无法登录系统。')) return;
+        this.db.users = this.db.users.filter(u => u.id !== id);
+        this.saveData();
+        this.renderAccountMain();
+        this.toast('账号已注销', 'success');
+    },
+
+    exportTeachersExcel: function() {
+        const teachers = this.db.users.filter(u => u.role === 'teacher');
+        if (teachers.length === 0) return this.toast('暂无教师数据可导出', 'info');
+
+        const data = [
+            ['工号', '姓名', '注册时间', '状态']
+        ];
+        teachers.forEach(u => {
+            data.push([u.id, u.name, u.date || '', u.locked ? '已锁定' : '正常']);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+        XLSX.writeFile(wb, "教师账号列表.xlsx");
+        this.toast('导出成功', 'success');
+    },
+
+    handleWhitelistUpload: function(input) {
+        const file = input.files[0]; 
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => { 
+            const text = e.target.result; 
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+            
+            if(lines.length === 0) return this.toast('文件内容为空', 'error');
+
+            const whitelistData = lines.map(line => {
+                const parts = line.split(/\s+/);
+                const id = parts[0];
+                const name = parts.slice(1).join(' ');
+                return { id, name };
+            });
+
+            this.db.whitelist = whitelistData;
+            this.saveData(); 
+            this.renderWhitelistMain(); 
+            this.toast(`导入成功，共 ${whitelistData.length} 条记录`, 'success'); 
+            input.value = ''; 
+        };
+        reader.readAsText(file, 'UTF-8');
+    },
+
+    renderWhitelistMain: function() {
+        const c = document.getElementById('whitelist-container-main');
+        c.innerHTML = '';
+        if (this.db.whitelist.length === 0) {
+            c.innerHTML = '<div class="text-gray text-center" style="padding:20px;">白名单为空</div>';
+            return;
+        }
+
+        document.getElementById('whitelist-count-main').innerText = this.db.whitelist.length;
+
+        this.db.whitelist.forEach(w => {
+            const span = document.createElement('span');
+            span.style.background = '#e0f2fe';
+            span.style.color = '#0284c7';
+            span.style.padding = '4px 8px';
+            span.style.borderRadius = '4px';
+            span.style.margin = '3px';
+            span.style.display = 'inline-flex';
+            span.style.alignItems = 'center';
+            span.style.fontSize = '0.85rem';
+            span.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)';
+            
+            span.innerHTML = `${w.id} ${w.name ? `(${w.name})` : ''} <i class="fas fa-times-circle" style="cursor:pointer; margin-left:6px; opacity:0.6;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.6'" onclick="app.removeWhite('${w.id}')"></i>`;
+            c.appendChild(span);
+        });
+    },
+    
+    removeWhite: function(id) {
+        if(!confirm(`移除工号 ${id}?`)) return;
+        this.db.whitelist = this.db.whitelist.filter(w => w.id !== id);
+        this.saveData();
+        this.renderWhitelistMain();
+    },
+
+    toast: function(msg, type='info') { 
+        const t = document.createElement('div'); 
+        t.className = 'toast'; 
+        const colorMap = {
+            'error': '#ef4444',
+            'success': '#10b981',
+            'info': '#2563eb',
+            'warning': '#f59e0b'
+        };
+        const color = colorMap[type] || '#2563eb';
+        
+        t.style.borderLeftColor = color; 
+        t.innerHTML = `<i class="fas fa-info-circle" style="color:${color}"></i> <span>${msg}</span>`; 
+        document.getElementById('toast-container').appendChild(t); 
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(100%)';
+            setTimeout(() => t.remove(), 300);
+        }, 3000); 
+    }
+};
+window.onload = function() { app.init(); }
+</script>
+</body>
+</html>
